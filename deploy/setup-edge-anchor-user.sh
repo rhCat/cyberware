@@ -74,18 +74,25 @@ fi
 # the chip is what govd governs — refuse a chip-less anchor (would pass /health but /catalog would be empty)
 [ -f "$CW_SRC/skillChip/index.json" ] || { echo "skillChip cartridge missing at $CW_SRC/skillChip — clone --recursive needs skillChip.git access"; exit 1; }
 
-# 2. cryptography in a venv under ~ (govd imports it on startup; PEP-668-safe, fully rootless)
-# guard on pip (not python3): a partial venv (python3-venv without ensurepip) leaves bin/python3 but no pip
-if [ ! -x "$VENV/bin/pip" ]; then
-  log "creating venv $VENV"
-  rm -rf "$VENV"
-  "$SYS_PY" -m venv "$VENV" || { echo "venv create failed — one-time root step: sudo apt install -y python3-venv"; exit 1; }
-  [ -x "$VENV/bin/pip" ] || { echo "venv has no pip (ensurepip missing) — one-time root step: sudo apt install -y python3-venv, then re-run"; rm -rf "$VENV"; exit 1; }
+# 2. Use a preinstalled general runtime when explicitly supplied. Legacy
+# direct setup retains its own venv path; never replace the shared runtime.
+if [ -n "${CYBERWARE_RUNTIME_PY:-}" ]; then
+  [ -x "$CYBERWARE_RUNTIME_PY" ] && "$CYBERWARE_RUNTIME_PY" -c 'import cryptography' 2>/dev/null \
+    || { echo "CYBERWARE_RUNTIME_PY is not a ready Python runtime"; exit 1; }
+  PY="$CYBERWARE_RUNTIME_PY"
+else
+  # Guard pip: a partial venv can have bin/python3 but no pip.
+  if [ ! -x "$VENV/bin/pip" ]; then
+    log "creating venv $VENV"
+    rm -rf "$VENV"
+    "$SYS_PY" -m venv "$VENV" || { echo "venv create failed — one-time root step: sudo apt install -y python3-venv"; exit 1; }
+    [ -x "$VENV/bin/pip" ] || { echo "venv has no pip (ensurepip missing) — one-time root step: sudo apt install -y python3-venv, then re-run"; rm -rf "$VENV"; exit 1; }
+  fi
+  "$VENV/bin/python3" -c "import cryptography" 2>/dev/null \
+    || "$VENV/bin/pip" install --quiet cryptography==49.0.0 \
+    || { echo "pip install cryptography into the venv failed (network?)"; exit 1; }
+  PY="$VENV/bin/python3"
 fi
-"$VENV/bin/python3" -c "import cryptography" 2>/dev/null \
-  || "$VENV/bin/pip" install --quiet cryptography==49.0.0 \
-  || { echo "pip install cryptography into the venv failed (network?)"; exit 1; }
-PY="$VENV/bin/python3"
 # the venv python must also see the source's infra/ — it does, via WorkingDirectory=$CW_SRC (cwd on sys.path)
 ( cd "$CW_SRC" && "$PY" -c "import infra.govern.govd" ) >/dev/null 2>&1 \
   && log "govd import chain OK (venv python + source)" || { echo "govd import failed under the venv — check cryptography/source"; exit 1; }

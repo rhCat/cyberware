@@ -32,18 +32,22 @@ because glue is what this needs.
 Get a **governor** running, then have an agent run a task through it. The wire is **value-free** either
 way: only the claim (skill, perk, var KEYS) and the status cross — never code, never secrets.
 
-**MacBook cooperative anchor:** In a complete, trusted Cyberware checkout on that Mac, use
-`bash deploy/install-mac-anchor.sh check`, then
-`CYBERWARE_EXPECTED_NODE=<MacBook-Tailscale-DNS-label> bash deploy/install-mac-anchor.sh install`, then
-`bash deploy/install-mac-anchor.sh status`. This one local entry provisions a private Python venv from
-binary wheels, invokes the existing `fleet-setup.sh mac-anchor` launchd setup, and reads back the
-tailnet-only govd health plus every declared skill's catalog verification. It requires a standalone
-Python 3.9+ and active Tailscale; Docker Desktop is available for separate workloads but is **not**
-the macOS anchor's executor. A successful local install does **not** yet register the MacBook in the
-mothership's private fleet roster: its monitor-token file must be transferred securely to the
-mothership, then the exact node must be registered and read back there. Never paste the token into
-chat, Git, or the agent-friendly fleet YAML. The installer does not restart an existing healthy
-anchor or take over a different process on its port.
+**General runtime installation (macOS or Linux):** In a complete, trusted Cyberware checkout, run
+`bash deploy/install.sh check`, `bash deploy/install.sh install`, then `bash deploy/install.sh status`.
+This installs only a private Python runtime from binary wheels and verifies its imports and skillChip
+index. It does **not** configure a role, start govd/exod, issue credentials, alter a fleet roster,
+or claim activation. On macOS, use standalone Python 3.9+ rather than the `/usr/bin/python3`
+Xcode/CLT stub. Docker Desktop is optional for other workloads, not required by this native runtime.
+
+**Separate fleet setup:** Choose a host role only after installation. For a cooperative Mac anchor,
+run `PY="$HOME/.cyberware/runtime/venv/bin/python" PATH="$HOME/.cyberware/runtime/venv/bin:$PATH" bash deploy/fleet-setup.sh mac-anchor`.
+For a Linux cooperative anchor, pass `CYBERWARE_RUNTIME_PY="$HOME/.cyberware/runtime/venv/bin/python"`
+to `deploy/fleet-setup.sh anchor`; the existing Linux body setup remains a distinct confined role.
+Verify the resulting service at its owner's `/health` and `/catalog` before calling it active.
+Fleet **enrollment** is another setup step: `deploy/fleet-setup.sh register` registers the *executing
+host* in its local private roster, not a different host at the mothership. The mothership needs a
+separate secure monitor-token handoff and readback of the exact node before adding it to its own
+roster. Never paste a token into chat, Git or agent YAML.
 
 ### 1 · Run the governor (Docker)
 
