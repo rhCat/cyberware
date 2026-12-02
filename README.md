@@ -32,6 +32,19 @@ because glue is what this needs.
 Get a **governor** running, then have an agent run a task through it. The wire is **value-free** either
 way: only the claim (skill, perk, var KEYS) and the status cross — never code, never secrets.
 
+**MacBook cooperative anchor:** In a complete, trusted Cyberware checkout on that Mac, use
+`bash deploy/install-mac-anchor.sh check`, then
+`CYBERWARE_EXPECTED_NODE=<MacBook-Tailscale-DNS-label> bash deploy/install-mac-anchor.sh install`, then
+`bash deploy/install-mac-anchor.sh status`. This one local entry provisions a private Python venv from
+binary wheels, invokes the existing `fleet-setup.sh mac-anchor` launchd setup, and reads back the
+tailnet-only govd health plus every declared skill's catalog verification. It requires a standalone
+Python 3.9+ and active Tailscale; Docker Desktop is available for separate workloads but is **not**
+the macOS anchor's executor. A successful local install does **not** yet register the MacBook in the
+mothership's private fleet roster: its monitor-token file must be transferred securely to the
+mothership, then the exact node must be registered and read back there. Never paste the token into
+chat, Git, or the agent-friendly fleet YAML. The installer does not restart an existing healthy
+anchor or take over a different process on its port.
+
 ### 1 · Run the governor (Docker)
 
 A **signed** image of the govd governance server is published to GitHub Packages — pull and run an overseen

@@ -23,7 +23,7 @@ LOG_DIR="$HOME_CW/log"
 log() { printf '\033[36m[mac-anchor]\033[0m %s\n' "$*"; }
 
 [[ "$GOVD_PORT" =~ ^[0-9]+$ ]] || { echo "GOVD_PORT must be numeric (got: $GOVD_PORT)"; exit 1; }
-mkdir -p "$ETC" "$DATA" "$LOG_DIR"
+mkdir -p "$ETC" "$DATA" "$LOG_DIR" "$(dirname "$PLIST")"
 
 # 0. python with the cyberware deps (cryptography). Resolve an ABSOLUTE path — launchd has a minimal env.
 PY="${PY:-$(command -v python3)}"
